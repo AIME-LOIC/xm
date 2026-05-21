@@ -11,10 +11,14 @@ const reportRoutes = require('./routes/reportRoutes');
 const { errorHandler } = require('./middleware/errorHandler');
 const db = require('./config/db.js');
 const path = require('path');
+require('dotenv').config();
+const cors = require('cors');
+
 
 const app = express();
 app.use(express.json());
 app.use(morgan('dev'));
+app.use(cors());
 
 // Serve frontend
 app.use('/static', express.static(path.join(__dirname, 'frontend')));

@@ -1,63 +1,741 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>XM Bakeries - Products</title>
-  <link rel="stylesheet" href="/static/style.css" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XM Bakeries — API Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0c09;
+    --surface: #181510;
+    --surface2: #221d14;
+    --border: #3a3020;
+    --accent: #e8a838;
+    --accent2: #c47a1e;
+    --text: #f0e8d8;
+    --text-dim: #9a8c78;
+    --red: #d45c3c;
+    --green: #6ba05a;
+    --blue: #5a86c0;
+    --radius: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+    background-image: radial-gradient(ellipse 80% 60% at 50% -20%, #3a2a0a22 0%, transparent 70%);
+  }
+
+  /* HEADER */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    background: #0e0c09ee;
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    color: var(--accent);
+    letter-spacing: 0.02em;
+  }
+  .logo span { color: var(--text-dim); font-size: 13px; font-family: 'DM Mono', monospace; display: block; font-weight: 400; }
+  .header-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .jwt-wrap { display: flex; align-items: center; gap: 8px; }
+  .jwt-wrap label { color: var(--text-dim); font-size: 12px; font-family: 'DM Mono', monospace; }
+  #jwt-input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 6px 10px;
+    border-radius: var(--radius);
+    width: 240px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  #jwt-input:focus { border-color: var(--accent); }
+  .base-url-wrap { display: flex; align-items: center; gap: 8px; }
+  .base-url-wrap label { color: var(--text-dim); font-size: 12px; font-family: 'DM Mono', monospace; }
+  #base-url {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 6px 10px;
+    border-radius: var(--radius);
+    width: 180px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  #base-url:focus { border-color: var(--accent); }
+
+  /* LAYOUT */
+  .layout {
+    display: grid;
+    grid-template-columns: 220px 1fr 380px;
+    height: calc(100vh - 65px);
+  }
+
+  /* SIDEBAR */
+  aside {
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 16px 0;
+  }
+  .section-label {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text-dim);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 12px 18px 6px;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 18px;
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: all .15s;
+    color: var(--text-dim);
+  }
+  .nav-item:hover { background: var(--surface); color: var(--text); }
+  .nav-item.active { border-left-color: var(--accent); background: var(--surface); color: var(--accent); }
+  .method-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    font-weight: 500;
+    padding: 2px 5px;
+    border-radius: 3px;
+    letter-spacing: 0.05em;
+    min-width: 36px;
+    text-align: center;
+  }
+  .GET    { background: #1a3a22; color: #6ba05a; }
+  .POST   { background: #1a2e3a; color: #5a86c0; }
+  .PUT    { background: #3a2e10; color: #e8a838; }
+  .DELETE { background: #3a1a14; color: #d45c3c; }
+  .nav-label { font-size: 12px; flex: 1; }
+
+  /* MAIN */
+  main {
+    overflow-y: auto;
+    padding: 24px;
+  }
+  .endpoint-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+  .endpoint-path {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .endpoint-desc {
+    color: var(--text-dim);
+    font-size: 13px;
+    line-height: 1.6;
+    margin-bottom: 24px;
+    border-left: 2px solid var(--border);
+    padding-left: 12px;
+  }
+  .form-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .form-section-title {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .field-row {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .field-row:last-child { margin-bottom: 0; }
+  .field-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    text-align: right;
+  }
+  .field-label.required::after { content: ' *'; color: var(--red); }
+  input[type=text], input[type=number], input[type=email], input[type=password], textarea, select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 7px 10px;
+    border-radius: var(--radius);
+    width: 100%;
+    outline: none;
+    transition: border-color .2s;
+    resize: vertical;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+  select option { background: var(--surface2); }
+  .btn {
+    background: var(--accent);
+    color: #0e0c09;
+    border: none;
+    padding: 10px 22px;
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background .15s, transform .1s;
+    letter-spacing: 0.02em;
+  }
+  .btn:hover { background: var(--accent2); }
+  .btn:active { transform: scale(.97); }
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { background: var(--border); color: var(--text); }
+  .btn-row { display: flex; gap: 10px; margin-top: 16px; }
+
+  /* RESPONSE PANEL */
+  .response-panel {
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .response-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+  }
+  .response-header-title {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .status-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-left: auto;
+  }
+  .status-ok   { background: #1a3a22; color: #6ba05a; }
+  .status-err  { background: #3a1a14; color: #d45c3c; }
+  .status-idle { background: var(--surface2); color: var(--text-dim); }
+  .response-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-all;
+    color: var(--text);
+  }
+  .response-body.empty { color: var(--text-dim); display: flex; align-items: center; justify-content: center; height: 100%; font-size: 13px; }
+  .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .6s linear infinite;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* JSON highlighting */
+  .json-key    { color: #e8a838; }
+  .json-str    { color: #9ab878; }
+  .json-num    { color: #5a86c0; }
+  .json-bool   { color: #d45c3c; }
+  .json-null   { color: var(--text-dim); }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 13px;
+    padding: 10px 18px;
+    border-radius: var(--radius);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all .25s;
+    z-index: 999;
+    pointer-events: none;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
 </head>
 <body>
-  <header class="app-header">
-    <h1>XM Bakeries</h1>
-    <p class="subtitle">Products CRUD (tested via API)</p>
-  </header>
 
-  <main class="container">
-    <section class="card">
-      <h2>Products</h2>
+<header>
+  <div class="logo">XM Bakeries <span>API Demo Tester</span></div>
+  <div class="header-right">
+    <div class="base-url-wrap">
+      <label>BASE URL</label>
+      <input id="base-url" type="text" value="http://localhost:4000" placeholder="http://localhost:4000">
+    </div>
+    <div class="jwt-wrap">
+      <label>JWT TOKEN</label>
+      <input id="jwt-input" type="text" placeholder="Paste your Bearer token here…">
+    </div>
+  </div>
+</header>
 
-      <div class="row">
-        <input id="token" class="input" placeholder="JWT token (paste here)" type="text" />
-        <button id="btnLoad" class="btn">Load</button>
-      </div>
+<div class="layout">
+  <!-- SIDEBAR -->
+  <aside>
+    <div class="section-label">Auth</div>
+    <div class="nav-item active" data-ep="register"><span class="method-badge POST">POST</span><span class="nav-label">Register</span></div>
+    <div class="nav-item" data-ep="login"><span class="method-badge POST">POST</span><span class="nav-label">Login</span></div>
 
-      <div class="row">
-        <input id="name" class="input" placeholder="name" type="text" />
-        <input id="price" class="input" placeholder="price" type="number" step="0.01" />
-        <input id="category" class="input" placeholder="category" type="text" />
-        <input id="quantity" class="input" placeholder="quantity" type="number" step="1" />
-      </div>
+    <div class="section-label">Products</div>
+    <div class="nav-item" data-ep="get-products"><span class="method-badge GET">GET</span><span class="nav-label">List Products</span></div>
+    <div class="nav-item" data-ep="get-product"><span class="method-badge GET">GET</span><span class="nav-label">Get Product</span></div>
+    <div class="nav-item" data-ep="create-product"><span class="method-badge POST">POST</span><span class="nav-label">Create Product</span></div>
+    <div class="nav-item" data-ep="update-product"><span class="method-badge PUT">PUT</span><span class="nav-label">Update Product</span></div>
+    <div class="nav-item" data-ep="delete-product"><span class="method-badge DELETE">DEL</span><span class="nav-label">Delete Product</span></div>
 
-      <div class="row">
-        <textarea id="description" class="input textarea" placeholder="description (optional)"></textarea>
-      </div>
+    <div class="section-label">Customers</div>
+    <div class="nav-item" data-ep="get-customers"><span class="method-badge GET">GET</span><span class="nav-label">List Customers</span></div>
+    <div class="nav-item" data-ep="get-customer"><span class="method-badge GET">GET</span><span class="nav-label">Get Customer</span></div>
+    <div class="nav-item" data-ep="create-customer"><span class="method-badge POST">POST</span><span class="nav-label">Create Customer</span></div>
+    <div class="nav-item" data-ep="update-customer"><span class="method-badge PUT">PUT</span><span class="nav-label">Update Customer</span></div>
+    <div class="nav-item" data-ep="delete-customer"><span class="method-badge DELETE">DEL</span><span class="nav-label">Delete Customer</span></div>
 
-      <div class="row">
-        <button id="btnCreate" class="btn primary">Create</button>
-        <input id="editId" class="input" placeholder="id to update" type="number" step="1" />
-        <button id="btnUpdate" class="btn">Update</button>
-        <input id="deleteId" class="input" placeholder="id to delete" type="number" step="1" />
-        <button id="btnDelete" class="btn danger">Delete</button>
-      </div>
+    <div class="section-label">Orders</div>
+    <div class="nav-item" data-ep="get-orders"><span class="method-badge GET">GET</span><span class="nav-label">List Orders</span></div>
+    <div class="nav-item" data-ep="get-order"><span class="method-badge GET">GET</span><span class="nav-label">Get Order</span></div>
+    <div class="nav-item" data-ep="create-order"><span class="method-badge POST">POST</span><span class="nav-label">Create Order</span></div>
+    <div class="nav-item" data-ep="update-order"><span class="method-badge PUT">PUT</span><span class="nav-label">Update Order</span></div>
+    <div class="nav-item" data-ep="delete-order"><span class="method-badge DELETE">DEL</span><span class="nav-label">Delete Order</span></div>
 
-      <div id="status" class="status" role="status"></div>
+    <div class="section-label">Reports</div>
+    <div class="nav-item" data-ep="get-reports"><span class="method-badge GET">GET</span><span class="nav-label">Sales Report</span></div>
+  </aside>
 
-      <table class="table" aria-label="Products table">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Name</th>
-            <th>Price</th>
-            <th>Category</th>
-            <th>Quantity</th>
-          </tr>
-        </thead>
-        <tbody id="tbody"></tbody>
-      </table>
-    </section>
-  </main>
+  <!-- MAIN PANEL -->
+  <main id="main-panel"></main>
 
-  <script src="/static/app.js"></script>
+  <!-- RESPONSE PANEL -->
+  <div class="response-panel">
+    <div class="response-header">
+      <span class="response-header-title">Response</span>
+      <span id="status-badge" class="status-badge status-idle">—</span>
+    </div>
+    <div class="response-body empty" id="response-body">Send a request to see the response</div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const ENDPOINTS = {
+  // AUTH
+  register: {
+    method: 'POST', path: '/api/auth/register', auth: false,
+    title: 'Register', desc: 'Create a new user account. Returns a JWT token on success.',
+    fields: [
+      { name: 'name',     label: 'Name',     type: 'text',     required: true,  placeholder: 'John Baker' },
+      { name: 'email',    label: 'Email',     type: 'email',    required: true,  placeholder: 'john@xmbakeries.com' },
+      { name: 'password', label: 'Password',  type: 'password', required: true,  placeholder: 'min 6 chars' },
+    ]
+  },
+  login: {
+    method: 'POST', path: '/api/auth/login', auth: false,
+    title: 'Login', desc: 'Authenticate and receive a JWT token. Paste the token in the header bar above to use secured endpoints.',
+    fields: [
+      { name: 'email',    label: 'Email',    type: 'email',    required: true,  placeholder: 'john@xmbakeries.com' },
+      { name: 'password', label: 'Password', type: 'password', required: true,  placeholder: 'your password' },
+    ],
+    onSuccess: (data) => {
+      const token = data.token || data.data?.token || data.accessToken;
+      if (token) {
+        document.getElementById('jwt-input').value = token;
+        showToast('✓ JWT token auto-filled!');
+      }
+    }
+  },
+
+  // PRODUCTS
+  'get-products': {
+    method: 'GET', path: '/api/products', auth: true,
+    title: 'List All Products', desc: 'Retrieve all bakery products. Requires authentication.',
+    fields: []
+  },
+  'get-product': {
+    method: 'GET', path: '/api/products/:id', auth: true,
+    title: 'Get Product by ID', desc: 'Retrieve a single product by its ID.',
+    params: [{ name: 'id', label: 'Product ID', placeholder: '1' }],
+    fields: []
+  },
+  'create-product': {
+    method: 'POST', path: '/api/products', auth: true,
+    title: 'Create Product', desc: 'Add a new bakery product to the catalog.',
+    fields: [
+      { name: 'name',        label: 'Name',        type: 'text',   required: true,  placeholder: 'Sourdough Loaf' },
+      { name: 'description', label: 'Description', type: 'text',   required: false, placeholder: 'Classic tangy sourdough' },
+      { name: 'price',       label: 'Price',       type: 'number', required: true,  placeholder: '4.99' },
+      { name: 'quantity',    label: 'Quantity',    type: 'number', required: true,  placeholder: '50' },
+      { name: 'category',    label: 'Category',    type: 'text',   required: true,  placeholder: 'Breads' },
+    ]
+  },
+  'update-product': {
+    method: 'PUT', path: '/api/products/:id', auth: true,
+    title: 'Update Product', desc: 'Update an existing product\'s details.',
+    params: [{ name: 'id', label: 'Product ID', placeholder: '1' }],
+    fields: [
+      { name: 'name',        label: 'Name',        type: 'text',   required: false, placeholder: 'Updated name' },
+      { name: 'description', label: 'Description', type: 'text',   required: false, placeholder: 'Updated description' },
+      { name: 'price',       label: 'Price',       type: 'number', required: false, placeholder: '5.99' },
+      { name: 'quantity',    label: 'Quantity',    type: 'number', required: false, placeholder: '30' },
+      { name: 'category',    label: 'Category',    type: 'text',   required: false, placeholder: 'Pastries' },
+    ]
+  },
+  'delete-product': {
+    method: 'DELETE', path: '/api/products/:id', auth: true,
+    title: 'Delete Product', desc: 'Permanently remove a product from the catalog.',
+    params: [{ name: 'id', label: 'Product ID', placeholder: '1' }],
+    fields: []
+  },
+
+  // CUSTOMERS
+  'get-customers': {
+    method: 'GET', path: '/api/customers', auth: true,
+    title: 'List All Customers', desc: 'Retrieve all registered customers.',
+    fields: []
+  },
+  'get-customer': {
+    method: 'GET', path: '/api/customers/:id', auth: true,
+    title: 'Get Customer by ID', desc: 'Retrieve a single customer by their ID.',
+    params: [{ name: 'id', label: 'Customer ID', placeholder: '1' }],
+    fields: []
+  },
+  'create-customer': {
+    method: 'POST', path: '/api/customers', auth: true,
+    title: 'Create Customer', desc: 'Register a new customer in the system.',
+    fields: [
+      { name: 'name',    label: 'Full Name', type: 'text',  required: true,  placeholder: 'Alice Doe' },
+      { name: 'email',   label: 'Email',     type: 'email', required: true,  placeholder: 'alice@email.com' },
+      { name: 'phone',   label: 'Phone',     type: 'text',  required: false, placeholder: '+250 78 000 0000' },
+      { name: 'address', label: 'Address',   type: 'text',  required: false, placeholder: 'KG 123 St, Kigali' },
+    ]
+  },
+  'update-customer': {
+    method: 'PUT', path: '/api/customers/:id', auth: true,
+    title: 'Update Customer', desc: 'Update an existing customer\'s details.',
+    params: [{ name: 'id', label: 'Customer ID', placeholder: '1' }],
+    fields: [
+      { name: 'name',    label: 'Full Name', type: 'text',  required: false, placeholder: 'Updated name' },
+      { name: 'email',   label: 'Email',     type: 'email', required: false, placeholder: 'updated@email.com' },
+      { name: 'phone',   label: 'Phone',     type: 'text',  required: false, placeholder: '+250 78 000 0000' },
+      { name: 'address', label: 'Address',   type: 'text',  required: false, placeholder: 'Updated address' },
+    ]
+  },
+  'delete-customer': {
+    method: 'DELETE', path: '/api/customers/:id', auth: true,
+    title: 'Delete Customer', desc: 'Remove a customer from the system.',
+    params: [{ name: 'id', label: 'Customer ID', placeholder: '1' }],
+    fields: []
+  },
+
+  // ORDERS
+  'get-orders': {
+    method: 'GET', path: '/api/orders', auth: true,
+    title: 'List All Orders', desc: 'Retrieve all customer orders.',
+    fields: []
+  },
+  'get-order': {
+    method: 'GET', path: '/api/orders/:id', auth: true,
+    title: 'Get Order by ID', desc: 'Retrieve details of a specific order including items.',
+    params: [{ name: 'id', label: 'Order ID', placeholder: '1' }],
+    fields: []
+  },
+  'create-order': {
+    method: 'POST', path: '/api/orders', auth: true,
+    title: 'Place Order', desc: 'Place a new order. Items is a JSON array e.g. [{"product_id":1,"quantity":2}]',
+    fields: [
+      { name: 'customer_id',      label: 'Customer ID',      type: 'number', required: true,  placeholder: '1' },
+      { name: 'delivery_address', label: 'Delivery Address', type: 'text',   required: true,  placeholder: 'KG 123 St, Kigali' },
+      { name: 'items',            label: 'Items (JSON)',      type: 'text',   required: true,  placeholder: '[{"product_id":1,"quantity":2}]' },
+      { name: 'delivery_status',  label: 'Status',           type: 'text',   required: false, placeholder: 'pending' },
+    ]
+  },
+  'update-order': {
+    method: 'PUT', path: '/api/orders/:id', auth: true,
+    title: 'Update Order Status', desc: 'Update the delivery status of an order.',
+    params: [{ name: 'id', label: 'Order ID', placeholder: '1' }],
+    fields: [
+      { name: 'status', label: 'Status', type: 'text', required: true, placeholder: 'pending / in_transit / delivered' },
+    ]
+  },
+  'delete-order': {
+    method: 'DELETE', path: '/api/orders/:id', auth: true,
+    title: 'Delete Order', desc: 'Cancel and remove an order.',
+    params: [{ name: 'id', label: 'Order ID', placeholder: '1' }],
+    fields: []
+  },
+
+  // REPORTS
+  'get-reports': {
+    method: 'GET', path: '/api/reports', auth: true,
+    title: 'Sales Report', desc: 'Get a summary report of sales, orders, and top products.',
+    fields: [],
+    queryParams: [
+      { name: 'from', label: 'From Date', placeholder: '2024-01-01' },
+      { name: 'to',   label: 'To Date',   placeholder: '2024-12-31' },
+    ]
+  },
+};
+
+let currentEp = 'register';
+
+function getBase() { return document.getElementById('base-url').value.replace(/\/$/, ''); }
+function getJwt()  { return document.getElementById('jwt-input').value.trim(); }
+
+function renderPanel(epKey) {
+  currentEp = epKey;
+  const ep = ENDPOINTS[epKey];
+  const main = document.getElementById('main-panel');
+
+  let html = `
+    <div class="endpoint-title">${ep.title}</div>
+    <div class="endpoint-path">
+      <span class="method-badge ${ep.method}">${ep.method}</span>
+      <span style="font-family:'DM Mono',monospace;font-size:13px;">${ep.path}</span>
+      ${ep.auth ? '<span style="color:var(--accent);font-size:11px;margin-left:auto;">🔒 Auth required</span>' : '<span style="color:var(--text-dim);font-size:11px;margin-left:auto;">Public</span>'}
+    </div>
+    <div class="endpoint-desc">${ep.desc}</div>
+  `;
+
+  // URL Params
+  if (ep.params?.length) {
+    html += `<div class="form-section"><div class="form-section-title">Path Parameters</div>`;
+    ep.params.forEach(p => {
+      html += `<div class="field-row">
+        <label class="field-label required">${p.label}</label>
+        <input type="text" id="param-${p.name}" placeholder="${p.placeholder}" />
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  // Query params
+  if (ep.queryParams?.length) {
+    html += `<div class="form-section"><div class="form-section-title">Query Parameters</div>`;
+    ep.queryParams.forEach(p => {
+      html += `<div class="field-row">
+        <label class="field-label">${p.label}</label>
+        <input type="text" id="query-${p.name}" placeholder="${p.placeholder}" />
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  // Body fields
+  if (ep.fields?.length) {
+    html += `<div class="form-section"><div class="form-section-title">Request Body</div>`;
+    ep.fields.forEach(f => {
+      html += `<div class="field-row">
+        <label class="field-label ${f.required ? 'required' : ''}">${f.label}</label>
+        <input type="${f.type}" id="field-${f.name}" placeholder="${f.placeholder}" />
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  html += `<div class="btn-row">
+    <button class="btn" onclick="sendRequest()">Send Request</button>
+    <button class="btn btn-secondary" onclick="clearResponse()">Clear</button>
+  </div>`;
+
+  main.innerHTML = html;
+}
+
+async function sendRequest() {
+  const ep = ENDPOINTS[currentEp];
+  let path = ep.path;
+
+  // Replace path params
+  if (ep.params) {
+    ep.params.forEach(p => {
+      const val = document.getElementById(`param-${p.name}`)?.value.trim();
+      if (!val) { showToast(`⚠ ${p.label} is required`); return; }
+      path = path.replace(`:${p.name}`, encodeURIComponent(val));
+    });
+  }
+
+  // Query params
+  const queryParts = [];
+  if (ep.queryParams) {
+    ep.queryParams.forEach(p => {
+      const val = document.getElementById(`query-${p.name}`)?.value.trim();
+      if (val) queryParts.push(`${p.name}=${encodeURIComponent(val)}`);
+    });
+  }
+  if (queryParts.length) path += '?' + queryParts.join('&');
+
+  const url = getBase() + path;
+
+  // Build headers
+  const headers = { 'Content-Type': 'application/json' };
+  if (ep.auth) {
+    const jwt = getJwt();
+    if (!jwt) { showToast('⚠ Paste your JWT token in the header bar'); return; }
+    headers['Authorization'] = `Bearer ${jwt}`;
+  }
+
+  // Build body
+  let body = undefined;
+  if (ep.fields?.length && ['POST','PUT','PATCH'].includes(ep.method)) {
+    const data = {};
+    for (const f of ep.fields) {
+      const el = document.getElementById(`field-${f.name}`);
+      if (!el?.value.trim()) continue;
+      if (f.name === 'items') {
+        try { data[f.name] = JSON.parse(el.value.trim()); }
+        catch { showToast('⚠ Items must be valid JSON e.g. [{"product_id":1,"quantity":2}]'); return; }
+      } else {
+        data[f.name] = f.type === 'number' ? Number(el.value) : el.value.trim();
+      }
+    }
+    body = JSON.stringify(data);
+  }
+
+  // Show loading
+  setResponse(null, 'loading');
+
+  const start = Date.now();
+  try {
+    const res = await fetch(url, { method: ep.method, headers, body });
+    const ms = Date.now() - start;
+    let json;
+    const text = await res.text();
+    try { json = JSON.parse(text); } catch { json = text; }
+
+    setResponse(json, res.ok ? 'ok' : 'err', res.status, ms);
+    if (res.ok && ep.onSuccess) ep.onSuccess(json);
+  } catch (err) {
+    setResponse({ error: err.message, hint: 'Make sure your backend is running and CORS is enabled.' }, 'err', 0, 0);
+  }
+}
+
+function setResponse(data, state, status, ms) {
+  const badge = document.getElementById('status-badge');
+  const body  = document.getElementById('response-body');
+
+  if (state === 'loading') {
+    badge.className = 'status-badge status-idle';
+    badge.textContent = '…';
+    body.className = 'response-body';
+    body.innerHTML = '<span class="spinner"></span>Waiting…';
+    return;
+  }
+
+  badge.className = `status-badge ${state === 'ok' ? 'status-ok' : 'status-err'}`;
+  badge.textContent = `${status} · ${ms}ms`;
+  body.className = 'response-body';
+  body.innerHTML = highlightJson(typeof data === 'string' ? data : JSON.stringify(data, null, 2));
+}
+
+function clearResponse() {
+  const badge = document.getElementById('status-badge');
+  const body  = document.getElementById('response-body');
+  badge.className = 'status-badge status-idle';
+  badge.textContent = '—';
+  body.className = 'response-body empty';
+  body.textContent = 'Send a request to see the response';
+}
+
+function highlightJson(str) {
+  return str
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, match => {
+      if (/^"/.test(match)) {
+        if (/:$/.test(match)) return `<span class="json-key">${match}</span>`;
+        return `<span class="json-str">${match}</span>`;
+      }
+      if (/true|false/.test(match)) return `<span class="json-bool">${match}</span>`;
+      if (/null/.test(match))       return `<span class="json-null">${match}</span>`;
+      return `<span class="json-num">${match}</span>`;
+    });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Nav
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    item.classList.add('active');
+    clearResponse();
+    renderPanel(item.dataset.ep);
+  });
+});
+
+renderPanel('register');
+</script>
 </body>
 </html>
-

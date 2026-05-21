@@ -1,20 +1,28 @@
 const express = require('express');
 const router = express.Router();
-const { listCustomers, getCustomer, updateCustomer } = require('../controllers/customerController');
+const { listCustomers, getCustomer, createCustomer, updateCustomer, deleteCustomer } = require('../controllers/customerController');
 const { authenticateToken, authorizeRoles } = require('../middleware/authMiddleware');
+
+/**
+ * @swagger
+ * tags:
+ *   name: Customers
+ *   description: Customer management
+ */
 
 /**
  * @swagger
  * /api/customers:
  *   get:
- *     summary: List customers
- *     tags:
- *       - Customers
+ *     summary: List all customers
+ *     tags: [Customers]
  *     security:
  *       - bearerAuth: []
  *     responses:
  *       200:
- *         description: Customer list returned
+ *         description: List of customers
+ *       401:
+ *         description: Unauthorized
  */
 router.get('/', authenticateToken, authorizeRoles('admin', 'staff'), listCustomers);
 
@@ -22,9 +30,8 @@ router.get('/', authenticateToken, authorizeRoles('admin', 'staff'), listCustome
  * @swagger
  * /api/customers/{id}:
  *   get:
- *     summary: Get a customer by id
- *     tags:
- *       - Customers
+ *     summary: Get a customer by ID
+ *     tags: [Customers]
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -35,7 +42,7 @@ router.get('/', authenticateToken, authorizeRoles('admin', 'staff'), listCustome
  *           type: integer
  *     responses:
  *       200:
- *         description: Customer returned
+ *         description: Customer found
  *       404:
  *         description: Customer not found
  */
@@ -43,11 +50,48 @@ router.get('/:id', authenticateToken, authorizeRoles('admin', 'staff', 'customer
 
 /**
  * @swagger
+ * /api/customers:
+ *   post:
+ *     summary: Create a new customer
+ *     tags: [Customers]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [name, email]
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 example: Alice Doe
+ *               email:
+ *                 type: string
+ *                 example: alice@email.com
+ *               phone:
+ *                 type: string
+ *                 example: "+250 78 000 0000"
+ *               address:
+ *                 type: string
+ *                 example: KG 123 St, Kigali
+ *     responses:
+ *       201:
+ *         description: Customer created
+ *       400:
+ *         description: Validation failed
+ *       409:
+ *         description: Email already exists
+ */
+router.post('/', authenticateToken, authorizeRoles('admin', 'staff'), createCustomer);
+
+/**
+ * @swagger
  * /api/customers/{id}:
  *   put:
  *     summary: Update a customer
- *     tags:
- *       - Customers
+ *     tags: [Customers]
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -67,7 +111,6 @@ router.get('/:id', authenticateToken, authorizeRoles('admin', 'staff', 'customer
  *                 type: string
  *               email:
  *                 type: string
- *                 format: email
  *               phone:
  *                 type: string
  *               address:
@@ -82,5 +125,26 @@ router.get('/:id', authenticateToken, authorizeRoles('admin', 'staff', 'customer
  */
 router.put('/:id', authenticateToken, authorizeRoles('admin', 'staff'), updateCustomer);
 
-module.exports = router;
+/**
+ * @swagger
+ * /api/customers/{id}:
+ *   delete:
+ *     summary: Delete a customer
+ *     tags: [Customers]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Customer deleted
+ *       404:
+ *         description: Customer not found
+ */
+router.delete('/:id', authenticateToken, authorizeRoles('admin'), deleteCustomer);
 
+module.exports = router;

@@ -9,7 +9,7 @@ const registerSchema = Joi.object({
   password: Joi.string().min(6).required(),
   role: Joi.string().valid('admin', 'customer', 'staff').default('customer'),
 });
-    
+
 const loginSchema = Joi.object({
   email: Joi.string().email().required(),
   password: Joi.string().required(),
@@ -30,7 +30,7 @@ async function register(req, res, next) {
 
     const hashedPassword = await bcrypt.hash(password, 10);
     const [result] = await db.query(
-      'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',
+      'INSERT INTO users (name, email, password_hashed, role) VALUES (?, ?, ?, ?)',
       [name, email, hashedPassword, role]
     );
 
@@ -59,9 +59,13 @@ async function login(req, res, next) {
     }
 
     const { email, password } = value;
-    const [rows] = await db.query('SELECT id, name, email, password, role FROM users WHERE email = ?', [email]);
+
+    // ✅ Fixed: select password_hashed instead of password
+    const [rows] = await db.query('SELECT id, name, email, password_hashed, role FROM users WHERE email = ?', [email]);
     const user = rows[0];
-    if (!user || !(await bcrypt.compare(password, user.password))) {
+
+    // ✅ Fixed: compare against user.password_hashed
+    if (!user || !(await bcrypt.compare(password, user.password_hashed))) {
       return res.status(401).json({ message: 'Invalid email or password' });
     }
 
