@@ -369,6 +369,11 @@
 
     <div class="section-label">Reports</div>
     <div class="nav-item" data-ep="get-reports"><span class="method-badge GET">GET</span><span class="nav-label">Sales Report</span></div>
+    <div class="nav-item" data-ep="get-revenue"><span class="method-badge GET">GET</span><span class="nav-label">Total Revenue</span></div>
+    <div class="nav-item" data-ep="get-inventory"><span class="method-badge GET">GET</span><span class="nav-label">Inventory Levels</span></div>
+    <div class="nav-item" data-ep="get-low-stock"><span class="method-badge GET">GET</span><span class="nav-label">Low Stock Alerts</span></div>
+    <div class="nav-item" data-ep="get-inv-summary"><span class="method-badge GET">GET</span><span class="nav-label">Inventory Summary</span></div>
+    <div class="nav-item" data-ep="get-cust-report"><span class="method-badge GET">GET</span><span class="nav-label">Customer Orders</span></div>
   </aside>
 
   <!-- MAIN PANEL -->
@@ -417,8 +422,20 @@ const ENDPOINTS = {
   // PRODUCTS
   'get-products': {
     method: 'GET', path: '/api/products', auth: true,
-    title: 'List All Products', desc: 'Retrieve all bakery products. Requires authentication.',
-    fields: []
+    title: 'List All Products', desc: 'Search and filter products by category, price, quantity or keyword.',
+    fields: [],
+    queryParams: [
+      { name: 'search',      label: 'Search',       placeholder: 'sourdough' },
+      { name: 'category',    label: 'Category',     placeholder: 'Breads' },
+      { name: 'minPrice',    label: 'Min Price',    placeholder: '1.00' },
+      { name: 'maxPrice',    label: 'Max Price',    placeholder: '20.00' },
+      { name: 'minQuantity', label: 'Min Quantity', placeholder: '0' },
+      { name: 'maxQuantity', label: 'Max Quantity', placeholder: '100' },
+      { name: 'sortBy',      label: 'Sort By',      placeholder: 'price / name / quantity / created_at' },
+      { name: 'order',       label: 'Order',        placeholder: 'asc / desc' },
+      { name: 'page',        label: 'Page',         placeholder: '1' },
+      { name: 'limit',       label: 'Limit',        placeholder: '20' },
+    ]
   },
   'get-product': {
     method: 'GET', path: '/api/products/:id', auth: true,
@@ -519,7 +536,7 @@ const ENDPOINTS = {
     ]
   },
   'update-order': {
-    method: 'PUT', path: '/api/orders/:id', auth: true,
+    method: 'PATCH', path: '/api/orders/:id/status', auth: true,
     title: 'Update Order Status', desc: 'Update the delivery status of an order.',
     params: [{ name: 'id', label: 'Order ID', placeholder: '1' }],
     fields: [
@@ -535,13 +552,50 @@ const ENDPOINTS = {
 
   // REPORTS
   'get-reports': {
-    method: 'GET', path: '/api/reports', auth: true,
-    title: 'Sales Report', desc: 'Get a summary report of sales, orders, and top products.',
+    method: 'GET', path: '/api/reports/sales', auth: true,
+    title: 'Daily Sales Report', desc: 'Daily breakdown of orders, items sold and revenue. Optionally filter by date range.',
     fields: [],
     queryParams: [
       { name: 'from', label: 'From Date', placeholder: '2024-01-01' },
       { name: 'to',   label: 'To Date',   placeholder: '2024-12-31' },
     ]
+  },
+  'get-revenue': {
+    method: 'GET', path: '/api/reports/revenue', auth: true,
+    title: 'Total Revenue', desc: 'Total revenue, orders and items sold. Optionally filter by date range.',
+    fields: [],
+    queryParams: [
+      { name: 'from', label: 'From Date', placeholder: '2024-01-01' },
+      { name: 'to',   label: 'To Date',   placeholder: '2024-12-31' },
+    ]
+  },
+  'get-inventory': {
+    method: 'GET', path: '/api/reports/inventory', auth: true,
+    title: 'Inventory Levels', desc: 'All products with stock status: in_stock, low_stock, or out_of_stock.',
+    fields: [],
+    queryParams: [
+      { name: 'category', label: 'Category', placeholder: 'Breads' },
+      { name: 'sortBy',   label: 'Sort By',   placeholder: 'quantity / price / name' },
+      { name: 'order',    label: 'Order',     placeholder: 'asc / desc' },
+    ]
+  },
+  'get-low-stock': {
+    method: 'GET', path: '/api/reports/low-stock', auth: true,
+    title: 'Low Stock Alerts', desc: 'Products at or below the threshold quantity (default: 10).',
+    fields: [],
+    queryParams: [
+      { name: 'threshold', label: 'Threshold', placeholder: '10' },
+    ]
+  },
+  'get-inv-summary': {
+    method: 'GET', path: '/api/reports/inventory-summary', auth: true,
+    title: 'Inventory Summary', desc: 'Overall totals and per-category breakdown: units, value, price range.',
+    fields: [],
+  },
+  'get-cust-report': {
+    method: 'GET', path: '/api/reports/customer-orders', auth: true,
+    title: 'Customer Orders Report', desc: 'All customers ranked by total amount spent.',
+    fields: [],
   },
 };
 
@@ -645,6 +699,7 @@ async function sendRequest() {
   // Build body
   let body = undefined;
   if (ep.fields?.length && ['POST','PUT','PATCH'].includes(ep.method)) {
+
     const data = {};
     for (const f of ep.fields) {
       const el = document.getElementById(`field-${f.name}`);

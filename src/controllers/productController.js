@@ -2,19 +2,19 @@ const Joi = require('joi');
 const db = require('../config/db');
 
 const productSchema = Joi.object({
-  name: Joi.string().min(2).required(),
+  name:        Joi.string().min(2).required(),
   description: Joi.string().allow('').optional(),
-  price: Joi.number().precision(2).positive().required(),
-  category: Joi.string().min(2).required(),
-  quantity: Joi.number().integer().min(0).required(),
+  price:       Joi.number().precision(2).positive().required(),
+  category:    Joi.string().min(2).required(),
+  quantity:    Joi.number().integer().min(0).required(),
 });
 
 const productUpdateSchema = Joi.object({
-  name: Joi.string().min(2).optional(),
+  name:        Joi.string().min(2).optional(),
   description: Joi.string().allow('').optional(),
-  price: Joi.number().precision(2).positive().optional(),
-  category: Joi.string().min(2).optional(),
-  quantity: Joi.number().integer().min(0).optional(),
+  price:       Joi.number().precision(2).positive().optional(),
+  category:    Joi.string().min(2).optional(),
+  quantity:    Joi.number().integer().min(0).optional(),
 });
 
 async function createProduct(req, res, next) {
@@ -26,7 +26,7 @@ async function createProduct(req, res, next) {
     const { name, description, price, category, quantity } = value;
     const [result] = await db.query(
       'INSERT INTO products (name, description, price, category, quantity) VALUES (?, ?, ?, ?, ?)',
-      [name, description, price, category, quantity]
+      [name, description || '', price, category, quantity]
     );
     res.status(201).json({ message: 'Product created', productId: result.insertId });
   } catch (err) {
@@ -47,41 +47,48 @@ async function listProducts(req, res, next) {
     }
     if (minPrice) {
       filters.push('price >= ?');
-      values.push(minPrice);
+      values.push(Number(minPrice));
     }
     if (maxPrice) {
       filters.push('price <= ?');
-      values.push(maxPrice);
+      values.push(Number(maxPrice));
     }
     if (minQuantity) {
       filters.push('quantity >= ?');
-      values.push(minQuantity);
+      values.push(Number(minQuantity));
     }
     if (maxQuantity) {
       filters.push('quantity <= ?');
-      values.push(maxQuantity);
+      values.push(Number(maxQuantity));
     }
     if (search) {
-      filters.push('(name LIKE ? OR description LIKE ?)');
-      values.push(`%${search}%`, `%${search}%`);
+      filters.push('(name LIKE ? OR description LIKE ? OR category LIKE ?)');
+      values.push(`%${search}%`, `%${search}%`, `%${search}%`);
     }
     if (filters.length) {
       sql += ' AND ' + filters.join(' AND ');
     }
 
     const sortableColumns = ['name', 'price', 'category', 'quantity', 'created_at'];
-    const orderBy = sortableColumns.includes(sortBy) ? sortBy : 'created_at';
-    const sortOrder = order === 'asc' ? 'ASC' : 'DESC';
+    const orderBy    = sortableColumns.includes(sortBy) ? sortBy : 'created_at';
+    const sortOrder  = order === 'asc' ? 'ASC' : 'DESC';
     sql += ` ORDER BY ${orderBy} ${sortOrder}`;
 
-    const pageNum = parseInt(page, 10) || 1;
+    const pageNum   = parseInt(page,  10) || 1;
     const pageLimit = parseInt(limit, 10) || 20;
-    const offset = (pageNum - 1) * pageLimit;
+    const offset    = (pageNum - 1) * pageLimit;
     sql += ' LIMIT ? OFFSET ?';
     values.push(pageLimit, offset);
 
     const [rows] = await db.query(sql, values);
-    res.json({ page: pageNum, limit: pageLimit, data: rows });
+
+    // count total for pagination
+    let countSql = 'SELECT COUNT(*) AS total FROM products WHERE 1=1';
+    if (filters.length) countSql += ' AND ' + filters.join(' AND ');
+    const countValues = values.slice(0, values.length - 2);
+    const [[{ total }]] = await db.query(countSql, countValues);
+
+    res.json({ page: pageNum, limit: pageLimit, total, pages: Math.ceil(total / pageLimit), data: rows });
   } catch (err) {
     next(err);
   }
@@ -109,11 +116,11 @@ async function updateProduct(req, res, next) {
     if (!fields.length) {
       return res.status(400).json({ message: 'No fields to update' });
     }
-    const sets = fields.map((field) => `${field} = ?`).join(', ');
-    const values = fields.map((field) => value[field]);
-    values.push(req.params.id);
+    const sets   = fields.map((f) => `${f} = ?`).join(', ');
+    const vals   = fields.map((f) => value[f]);
+    vals.push(req.params.id);
 
-    const [result] = await db.query(`UPDATE products SET ${sets} WHERE id = ?`, values);
+    const [result] = await db.query(`UPDATE products SET ${sets} WHERE id = ?`, vals);
     if (result.affectedRows === 0) {
       return res.status(404).json({ message: 'Product not found' });
     }
@@ -135,10 +142,21 @@ async function deleteProduct(req, res, next) {
   }
 }
 
+// GET /api/products/categories - list all unique categories
+async function listCategories(req, res, next) {
+  try {
+    const [rows] = await db.query('SELECT DISTINCT category FROM products WHERE category IS NOT NULL ORDER BY category ASC');
+    res.json(rows.map((r) => r.category));
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   createProduct,
   listProducts,
   getProduct,
   updateProduct,
   deleteProduct,
+  listCategories,
 };

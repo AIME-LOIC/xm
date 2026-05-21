@@ -1,15 +1,21 @@
 const express = require('express');
 const router = express.Router();
-const { placeOrder, listOrders, getOrder, updateDeliveryStatus } = require('../controllers/orderController');
+const { placeOrder, listOrders, getOrder, updateDeliveryStatus, deleteOrder } = require('../controllers/orderController');
 const { authenticateToken, authorizeRoles } = require('../middleware/authMiddleware');
+
+/**
+ * @swagger
+ * tags:
+ *   name: Orders
+ *   description: Order management
+ */
 
 /**
  * @swagger
  * /api/orders:
  *   post:
  *     summary: Place an order
- *     tags:
- *       - Orders
+ *     tags: [Orders]
  *     security:
  *       - bearerAuth: []
  *     requestBody:
@@ -18,10 +24,7 @@ const { authenticateToken, authorizeRoles } = require('../middleware/authMiddlew
  *         application/json:
  *           schema:
  *             type: object
- *             required:
- *               - customer_id
- *               - items
- *               - delivery_address
+ *             required: [customer_id, items, delivery_address]
  *             properties:
  *               customer_id:
  *                 type: integer
@@ -35,9 +38,7 @@ const { authenticateToken, authorizeRoles } = require('../middleware/authMiddlew
  *                 minItems: 1
  *                 items:
  *                   type: object
- *                   required:
- *                     - product_id
- *                     - quantity
+ *                   required: [product_id, quantity]
  *                   properties:
  *                     product_id:
  *                       type: integer
@@ -55,9 +56,8 @@ router.post('/', authenticateToken, authorizeRoles('customer', 'admin', 'staff')
  * @swagger
  * /api/orders:
  *   get:
- *     summary: List orders
- *     tags:
- *       - Orders
+ *     summary: List all orders
+ *     tags: [Orders]
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -88,9 +88,8 @@ router.get('/', authenticateToken, authorizeRoles('admin', 'staff'), listOrders)
  * @swagger
  * /api/orders/{id}:
  *   get:
- *     summary: Get an order by id (includes items)
- *     tags:
- *       - Orders
+ *     summary: Get an order by ID (includes items)
+ *     tags: [Orders]
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -111,9 +110,8 @@ router.get('/:id', authenticateToken, getOrder);
  * @swagger
  * /api/orders/{id}/status:
  *   patch:
- *     summary: Update delivery status for an order
- *     tags:
- *       - Orders
+ *     summary: Update delivery status
+ *     tags: [Orders]
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -128,8 +126,7 @@ router.get('/:id', authenticateToken, getOrder);
  *         application/json:
  *           schema:
  *             type: object
- *             required:
- *               - status
+ *             required: [status]
  *             properties:
  *               status:
  *                 type: string
@@ -144,5 +141,26 @@ router.get('/:id', authenticateToken, getOrder);
  */
 router.patch('/:id/status', authenticateToken, authorizeRoles('admin', 'staff'), updateDeliveryStatus);
 
-module.exports = router;
+/**
+ * @swagger
+ * /api/orders/{id}:
+ *   delete:
+ *     summary: Delete an order
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Order deleted
+ *       404:
+ *         description: Order not found
+ */
+router.delete('/:id', authenticateToken, authorizeRoles('admin'), deleteOrder);
 
+module.exports = router;

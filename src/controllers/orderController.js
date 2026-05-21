@@ -124,10 +124,36 @@ async function updateDeliveryStatus(req, res, next) {
     next(err);
   }
 }
+async function deleteOrder(req, res, next) {
+  const connection = await db.getConnection();
+  try {
+    await connection.beginTransaction();
+    // restore product quantities first
+    const [items] = await connection.query('SELECT product_id, quantity FROM order_items WHERE order_id = ?', [req.params.id]);
+    for (const item of items) {
+      await connection.query('UPDATE products SET quantity = quantity + ? WHERE id = ?', [item.quantity, item.product_id]);
+    }
+    await connection.query('DELETE FROM order_items WHERE order_id = ?', [req.params.id]);
+    const [result] = await connection.query('DELETE FROM orders WHERE id = ?', [req.params.id]);
+    if (result.affectedRows === 0) {
+      await connection.rollback();
+      connection.release();
+      return res.status(404).json({ message: 'Order not found' });
+    }
+    await connection.commit();
+    connection.release();
+    res.json({ message: 'Order deleted' });
+  } catch (err) {
+    await connection.rollback();
+    connection.release();
+    next(err);
+  }
+}
 
 module.exports = {
   placeOrder,
   listOrders,
   getOrder,
   updateDeliveryStatus,
+  deleteOrder,
 };
