@@ -9,7 +9,7 @@ const customerRoutes = require('./routes/customerRoutes');
 const orderRoutes = require('./routes/orderRoutes');
 const reportRoutes = require('./routes/reportRoutes');
 const { errorHandler } = require('./middleware/errorHandler');
-const db = require('./config/db');
+const db = require('./config/db.js');
 
 const app = express();
 app.use(express.json());
