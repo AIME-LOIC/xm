@@ -10,13 +10,17 @@ const orderRoutes = require('./routes/orderRoutes');
 const reportRoutes = require('./routes/reportRoutes');
 const { errorHandler } = require('./middleware/errorHandler');
 const db = require('./config/db.js');
+const path = require('path');
 
 const app = express();
 app.use(express.json());
 app.use(morgan('dev'));
 
+// Serve frontend
+app.use('/static', express.static(path.join(__dirname, 'frontend')));
+
 app.get('/', (req, res) => {
-  res.json({ message: 'XM Bakeries API is running' });
+  res.sendFile(path.join(__dirname, 'frontend', 'index.html'));
 });
 
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
@@ -35,9 +39,12 @@ db.getConnection()
     connection.release();
     app.listen(port, () => {
       console.log(`XM Bakeries API listening on port ${port}`);
+      console.log(`Frontend: http://localhost:${port}/`);
+      console.log(`Swagger UI: http://localhost:${port}/api/docs`);
     });
   })
   .catch((error) => {
     console.error('Unable to connect to database:', error.message);
     process.exit(1);
   });
+

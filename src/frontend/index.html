@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XM Bakeries - Products</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <h1>XM Bakeries</h1>
+    <p class="subtitle">Products CRUD (tested via API)</p>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>Products</h2>
+
+      <div class="row">
+        <input id="token" class="input" placeholder="JWT token (paste here)" type="text" />
+        <button id="btnLoad" class="btn">Load</button>
+      </div>
+
+      <div class="row">
+        <input id="name" class="input" placeholder="name" type="text" />
+        <input id="price" class="input" placeholder="price" type="number" step="0.01" />
+        <input id="category" class="input" placeholder="category" type="text" />
+        <input id="quantity" class="input" placeholder="quantity" type="number" step="1" />
+      </div>
+
+      <div class="row">
+        <textarea id="description" class="input textarea" placeholder="description (optional)"></textarea>
+      </div>
+
+      <div class="row">
+        <button id="btnCreate" class="btn primary">Create</button>
+        <input id="editId" class="input" placeholder="id to update" type="number" step="1" />
+        <button id="btnUpdate" class="btn">Update</button>
+        <input id="deleteId" class="input" placeholder="id to delete" type="number" step="1" />
+        <button id="btnDelete" class="btn danger">Delete</button>
+      </div>
+
+      <div id="status" class="status" role="status"></div>
+
+      <table class="table" aria-label="Products table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Price</th>
+            <th>Category</th>
+            <th>Quantity</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
+
